@@ -1,0 +1,40 @@
+name: build
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build ax620e
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          curl -sSL https://github.com/openipc/firmware/releases/download/toolchain/toolchain.axera-ax620e.tgz | tar xz -C /tmp
+          echo "/tmp/aarch64-openipc-linux-musl_sdk-buildroot/bin" >> "$GITHUB_PATH"
+
+      - name: Sensor libraries
+        run: make -C libraries -j"$(nproc)"
+
+      - name: Vendor libraries and glibc-compat
+        run: |
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/OpenIPC/firmware /tmp/fw
+          git -C /tmp/fw sparse-checkout set general/package/glibc-compat general/package/axera-osdrv-ax620e/files/lib
+          make -C /tmp/fw/general/package/glibc-compat/src CC=aarch64-openipc-linux-musl-gcc libglibc-compat.so
+
+      - name: Samples
+        run: make -C samples AX_LIBDIR=/tmp/fw/general/package/axera-osdrv-ax620e/files/lib COMPAT_LIBDIR=/tmp/fw/general/package/glibc-compat/src
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openaxera-ax620e
+          path: |
+            libraries/build/ax620e/*.so
+            samples/build/*
