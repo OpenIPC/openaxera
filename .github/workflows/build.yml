@@ -29,8 +29,21 @@ jobs:
           git -C /tmp/fw sparse-checkout set general/package/glibc-compat general/package/axera-osdrv-ax620e/files/lib
           make -C /tmp/fw/general/package/glibc-compat/src CC=aarch64-openipc-linux-musl-gcc libglibc-compat.so
 
+      - name: tinyalsa and libsamplerate
+        run: |
+          git clone -q --depth 1 -b v2.0.0 https://github.com/tinyalsa/tinyalsa /tmp/tinyalsa
+          git clone -q --depth 1 -b 0.2.2 https://github.com/libsndfile/libsamplerate /tmp/libsamplerate
+          mkdir -p /tmp/audio/include /tmp/audio/lib
+          cp -r /tmp/tinyalsa/include/tinyalsa /tmp/audio/include/
+          aarch64-openipc-linux-musl-gcc -O2 -fPIC -shared -Wl,-soname,libtinyalsa.so.2 -I/tmp/tinyalsa/include \
+            -include time.h -o /tmp/audio/lib/libtinyalsa.so /tmp/tinyalsa/src/*.c -ldl
+          cmake -S /tmp/libsamplerate -B /tmp/libsamplerate/build -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=aarch64 -DCMAKE_C_COMPILER=aarch64-openipc-linux-musl-gcc \
+            -DBUILD_SHARED_LIBS=ON -DLIBSAMPLERATE_EXAMPLES=OFF -DBUILD_TESTING=OFF -DCMAKE_INSTALL_PREFIX=/tmp/audio
+          cmake --build /tmp/libsamplerate/build --target install -j"$(nproc)"
+
       - name: Samples
-        run: make -C samples AX_LIBDIR=/tmp/fw/general/package/axera-osdrv-ax620e/files/lib COMPAT_LIBDIR=/tmp/fw/general/package/glibc-compat/src
+        run: make -C samples AX_LIBDIR=/tmp/fw/general/package/axera-osdrv-ax620e/files/lib COMPAT_LIBDIR=/tmp/fw/general/package/glibc-compat/src AUDIO_SYSROOT=/tmp/audio
 
       - uses: actions/upload-artifact@v4
         with:

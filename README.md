@@ -37,8 +37,11 @@ Samples, against the vendor libraries and the firmware's `libglibc-compat.so`:
 
 ```sh
 make -C samples CROSS_COMPILE=aarch64-openipc-linux-musl- \
-	AX_LIBDIR=<dir with libax_*.so> COMPAT_LIBDIR=<dir with libglibc-compat.so>
+	AX_LIBDIR=<dir with libax_*.so> COMPAT_LIBDIR=<dir with libglibc-compat.so> \
+	AUDIO_SYSROOT=<dir with tinyalsa and libsamplerate>
 ```
+
+The samples are `vin`, `snapshot` and `audio`. `audio` also needs tinyalsa and libsamplerate: `AUDIO_SYSROOT` is a directory with their `include/` and `lib/`, such as the firmware's `staging/usr`. It records, plays and encodes PCM, G.711 and G.726; AAC and Opus need `SAMPLE_AUDIO_AAC=faac` or `fdk` and `SAMPLE_AUDIO_OPUS=1`, with the codec libraries in `AX_LIBDIR`.
 
 See [docs/musl.md](docs/musl.md) for why the samples link the way they do.
 

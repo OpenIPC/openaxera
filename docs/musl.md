@@ -8,4 +8,4 @@ An application that uses them needs three things at link time:
 - `-Wl,--allow-shlib-undefined`, as the vendor libraries still name glibc's versioned symbols.
 - `-Wl,-z,stack-size=4194304`. musl gives a thread 128 KiB of stack unless told otherwise, and takes the default from the executable's `PT_GNU_STACK`. The ISP's AE/AWB threads need more: with musl's default the pipeline crashes with SIGSEGV right after the camera opens.
 
-`samples/Makefile` does all three. The only imports `glibc-compat` does not cover belong to the audio libraries: tinyalsa (`mixer_*`, `pcm_*`) and libsamplerate (`src_*`).
+`samples/Makefile` does all three. `libax_audio` calls tinyalsa (`pcm_*`, `mixer_*`) and libsamplerate (`src_*`) without linking them, so an audio application links both itself; OpenIPC builds them with musl. tinyalsa 2.0.0 needs two upstream fixes on aarch64 (`pcm_state()` through SYNC_PTR, and the ring buffer boundary): without them captures return at once with stale data. OpenIPC firmware carries both.
