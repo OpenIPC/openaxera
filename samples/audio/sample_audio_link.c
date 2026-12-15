@@ -30,8 +30,30 @@
 #include "ax_acodec_api.h"
 #include "ax_aac.h"
 
-#ifndef CHIP_TYPE_AX620Q
+#ifdef SAMPLE_AUDIO_OPUS
 #include "ax_opus.h"
+#endif
+
+#if defined(SAMPLE_AUDIO_AAC_FDK)
+#define aenc_aac_init AX_AENC_FdkInit
+#define aenc_aac_deinit AX_AENC_FdkDeInit
+#define adec_aac_init AX_ADEC_FdkInit
+#define adec_aac_deinit AX_ADEC_FdkDeInit
+#elif defined(SAMPLE_AUDIO_AAC_FAAC)
+#define aenc_aac_init AX_AENC_FaacInit
+#define aenc_aac_deinit AX_AENC_FaacDeInit
+#define adec_aac_init AX_ADEC_FaacInit
+#define adec_aac_deinit AX_ADEC_FaacDeInit
+#else
+static AX_S32 aac_unsupported(void)
+{
+    printf("sample_audio: built without AAC (SAMPLE_AUDIO_AAC=faac or fdk)\n");
+    return -1;
+}
+#define aenc_aac_init aac_unsupported
+#define aenc_aac_deinit aac_unsupported
+#define adec_aac_init aac_unsupported
+#define adec_aac_deinit aac_unsupported
 #endif
 
 #define FILE_NAME_SIZE      128
@@ -1785,7 +1807,7 @@ static int AudioEncodeLink()
     AX_AENC_G723_ENCODER_ATTR_T stG723EncoderAttr = {
         .u32BitRate = 24000
     };
-#ifndef CHIP_TYPE_AX620Q
+#ifdef SAMPLE_AUDIO_OPUS
     AX_AENC_OPUS_ENCODER_ATTR_T opusEncoderAttr = {
         .enApplication = AX_OPUS_APPLICATION_RESTRICTED_LOWDELAY,
         .u32SamplingRate = gRate,
@@ -1804,11 +1826,7 @@ static int AudioEncodeLink()
             pstAttr.u32PtNumPerFrm = 480;
         }
         pstAttr.pValue = &aacEncoderAttr;
-#ifndef CHIP_TYPE_AX620Q
-        ret = AX_AENC_FdkInit();
-#else
-        ret = AX_AENC_FaacInit();
-#endif
+        ret = aenc_aac_init();
         if (ret) {
             printf("AX_AENC_AAC_Init audio_failed: %x\n", ret);
             goto DEINIT_AENC;
@@ -1820,7 +1838,7 @@ static int AudioEncodeLink()
         pstAttr.u32PtNumPerFrm = 480;
         pstAttr.pValue = &stG723EncoderAttr;
     } else if (payloadType == PT_OPUS) {
-#ifndef CHIP_TYPE_AX620Q
+#ifdef SAMPLE_AUDIO_OPUS
         pstAttr.u32PtNumPerFrm = (AX_U32)((AX_F32)gRate * (opusEncoderAttr.f32FramesizeInMs / 1000.0));
         pstAttr.pValue = &opusEncoderAttr;
         ret = AX_AENC_OpusInit();
@@ -1873,17 +1891,13 @@ static int AudioEncodeLink()
 DEINIT_AENC_PAYLOADTYPE:
     switch (payloadType) {
     case PT_AAC:
-#ifndef CHIP_TYPE_AX620Q
-        ret = AX_AENC_FdkDeInit();
-#else
-        ret = AX_AENC_FaacDeInit();
-#endif
+        ret = aenc_aac_deinit();
         if (ret) {
             printf("AX_AENC_AAC_DeInit audio_failed! ret = %x \n",ret);
         }
         break;
     case PT_OPUS:
-#ifndef CHIP_TYPE_AX620Q
+#ifdef SAMPLE_AUDIO_OPUS
         ret = AX_AENC_OpusDeInit();
         if (ret) {
             printf("AX_AENC_OpusDeInit audio_failed: %x\n", ret);
@@ -2087,7 +2101,7 @@ static int AudioDecodeLink()
         .u32BitRate = 24000
     };
 
-#ifndef CHIP_TYPE_AX620Q
+#ifdef SAMPLE_AUDIO_OPUS
     AX_ADEC_OPUS_DECODER_ATTR_T opusDecoderAttr ={
         .u32SamplingRate = gRate,
         .s32Channels = gAencChannels
@@ -2102,11 +2116,7 @@ static int AudioDecodeLink()
     switch (payloadType) {
     case PT_AAC:
         pstAttr.pValue = &aacDecoderAttr;
-#ifndef CHIP_TYPE_AX620Q
-        ret = AX_ADEC_FdkInit();
-#else
-        ret = AX_ADEC_FaacInit();
-#endif
+        ret = adec_aac_init();
         if (ret) {
             printf("AX_ADEC_AAC_Init audio_failed: %x\n", ret);
             goto DEINIT_ADEC;
@@ -2119,7 +2129,7 @@ static int AudioDecodeLink()
         pstAttr.pValue = &stG723DecoderAttr;
         break;
     case PT_OPUS:
-#ifndef CHIP_TYPE_AX620Q
+#ifdef SAMPLE_AUDIO_OPUS
         pstAttr.pValue = &opusDecoderAttr;
         ret = AX_ADEC_OpusInit();
         if (ret) {
@@ -2343,17 +2353,13 @@ DESTROY_ADEC:
 DEINIT_ADEC_PAYLOADTYPE:
     switch (payloadType) {
     case PT_AAC:
-#ifndef CHIP_TYPE_AX620Q
-        ret = AX_ADEC_FdkDeInit();
-#else
-        ret = AX_ADEC_FaacDeInit();
-#endif
+        ret = adec_aac_deinit();
         if (ret) {
             printf("AX_ADEC_AAC_DeInit audio_failed! ret = %x \n",ret);
         }
         break;
     case PT_OPUS:
-#ifndef CHIP_TYPE_AX620Q
+#ifdef SAMPLE_AUDIO_OPUS
         ret = AX_ADEC_OpusDeInit();
         if (ret) {
             printf("AX_ADEC_OpusDeInit audio_failed: %x\n", ret);
