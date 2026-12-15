@@ -24,7 +24,7 @@
 #include "common_sys.h"
 #include "common_hw.h"
 
-#define AX_LIB_SENSOR_PATH  "/opt/lib/"
+#define AX_LIB_SENSOR_PATH  "/usr/lib/sensors/"
 static AX_ISP_AF_REGFUNCS_T s_tAfFuncs = {0};
 
 typedef struct _AX_SENSOR_LIB_TAB_ {
